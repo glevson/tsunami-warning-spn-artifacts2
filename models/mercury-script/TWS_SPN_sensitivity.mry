@@ -1,0 +1,419 @@
+// =====================================================================
+// TWS SPN - transient analysis and sensitivity study (Mercury 7)
+// Mission window: TW = 140 min. Metrics are evaluated at t = TW.
+// Paper version (no buoy-availability weights): every active buoy is
+// operational when the wave arrives (route BiUpPath is always taken) and detects
+// with probability SP. In scenarios N1 and N2, a miss at the last active buoy goes
+// directly to P0 (wave passed undetected); inactive buoys never receive the wave.
+// Communication service: stationary mixture P = A_sc*P(SatUp) + (1-A_sc)*P(SatDown).
+// =====================================================================
+FBPT = 30;            // wave: earthquake -> buoy 1 (min)
+IBPT = 30;            // wave: between buoys (min)
+BCPT = 30;            // wave: last buoy -> coast (min)
+MTTFBS = 68556.34;    // MTTF buoy + GPS (RBD in Mercury) - used in scenario UP
+TTRBSUP = 1800;       // buoy repair time in scenario UP
+A_sc = 0.998;         // communication service availability
+MTTFSC = 7485;        // service: mean up time (min)
+MTTRSC = 15;          // service: mean recovery time (min)
+TTSM = 3;             // mean warning transmission time (min)
+SP = 0.90;            // detection probability per buoy
+TW = 140;             // mission window (min)
+
+SPN ModelN3SUp{
+
+	place AlertReq;
+	place Detected;
+	place P0;
+	place P1;
+	place P2;
+	place Quake( tokens= 1 );
+	place ToB2;
+	place ToB3;
+	place TryDetB1;
+	place TryDetB2;
+	place TryDetB3;
+	place WaveAtB1;
+	place WaveAtB2;
+	place WaveAtB3;
+	place SatUp( tokens= 1 );
+	place SatDown;
+
+	immediateTransition B1UpPath( inputs = [WaveAtB1], outputs = [TryDetB1] );
+	immediateTransition DetectSuccess1( inputs = [TryDetB1], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail1( inputs = [TryDetB1], outputs = [ToB2], weight = 1-SP );
+	immediateTransition B2UpPath( inputs = [WaveAtB2], outputs = [TryDetB2] );
+	immediateTransition DetectSuccess2( inputs = [TryDetB2], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail2( inputs = [TryDetB2], outputs = [ToB3], weight = 1-SP );
+	immediateTransition B3UpPath( inputs = [WaveAtB3], outputs = [TryDetB3] );
+	immediateTransition DetectSuccess3( inputs = [TryDetB3], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail3( inputs = [TryDetB3], outputs = [P0], weight = 1-SP );
+
+	timedTransition AlertLat( inputs = [AlertReq], outputs = [P1], delay = TTSM, guardExpression = (#SatUp==1) );
+	timedTransition SatFail( inputs = [SatUp], outputs = [SatDown], delay = MTTFSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition SatRepair( inputs = [SatDown], outputs = [SatUp], delay = MTTRSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition TRC( inputs = [P0], outputs = [P0, P2], delay = BCPT, guardExpression = (#P2==0) );
+	timedTransition WaveToB1( inputs = [Quake], outputs = [WaveAtB1], delay = FBPT );
+	timedTransition WaveToB2( inputs = [ToB2], outputs = [WaveAtB2], delay = IBPT );
+	timedTransition WaveToB3( inputs = [ToB3], outputs = [WaveAtB3], delay = IBPT );
+
+	metric PdetN3SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#Detected>0}");
+	metric PnondetN3SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P0>0}");
+	metric PwarnN3SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P1>0}");
+	metric PcoastN3SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P2=1}");
+}
+
+SPN ModelN3SDown{
+
+	place AlertReq;
+	place Detected;
+	place P0;
+	place P1;
+	place P2;
+	place Quake( tokens= 1 );
+	place ToB2;
+	place ToB3;
+	place TryDetB1;
+	place TryDetB2;
+	place TryDetB3;
+	place WaveAtB1;
+	place WaveAtB2;
+	place WaveAtB3;
+	place SatUp;
+	place SatDown( tokens= 1 );
+
+	immediateTransition B1UpPath( inputs = [WaveAtB1], outputs = [TryDetB1] );
+	immediateTransition DetectSuccess1( inputs = [TryDetB1], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail1( inputs = [TryDetB1], outputs = [ToB2], weight = 1-SP );
+	immediateTransition B2UpPath( inputs = [WaveAtB2], outputs = [TryDetB2] );
+	immediateTransition DetectSuccess2( inputs = [TryDetB2], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail2( inputs = [TryDetB2], outputs = [ToB3], weight = 1-SP );
+	immediateTransition B3UpPath( inputs = [WaveAtB3], outputs = [TryDetB3] );
+	immediateTransition DetectSuccess3( inputs = [TryDetB3], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail3( inputs = [TryDetB3], outputs = [P0], weight = 1-SP );
+
+	timedTransition AlertLat( inputs = [AlertReq], outputs = [P1], delay = TTSM, guardExpression = (#SatUp==1) );
+	timedTransition SatFail( inputs = [SatUp], outputs = [SatDown], delay = MTTFSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition SatRepair( inputs = [SatDown], outputs = [SatUp], delay = MTTRSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition TRC( inputs = [P0], outputs = [P0, P2], delay = BCPT, guardExpression = (#P2==0) );
+	timedTransition WaveToB1( inputs = [Quake], outputs = [WaveAtB1], delay = FBPT );
+	timedTransition WaveToB2( inputs = [ToB2], outputs = [WaveAtB2], delay = IBPT );
+	timedTransition WaveToB3( inputs = [ToB3], outputs = [WaveAtB3], delay = IBPT );
+
+	metric PdetN3SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#Detected>0}");
+	metric PnondetN3SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P0>0}");
+	metric PwarnN3SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P1>0}");
+	metric PcoastN3SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P2=1}");
+}
+
+SPN ModelN2SUp{
+
+	place AlertReq;
+	place Detected;
+	place P0;
+	place P1;
+	place P2;
+	place Quake( tokens= 1 );
+	place ToB2;
+	place ToB3;
+	place TryDetB1;
+	place TryDetB2;
+	place TryDetB3;
+	place WaveAtB1;
+	place WaveAtB2;
+	place WaveAtB3;
+	place SatUp( tokens= 1 );
+	place SatDown;
+
+	immediateTransition B1UpPath( inputs = [WaveAtB1], outputs = [TryDetB1] );
+	immediateTransition DetectSuccess1( inputs = [TryDetB1], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail1( inputs = [TryDetB1], outputs = [ToB2], weight = 1-SP );
+	immediateTransition B2UpPath( inputs = [WaveAtB2], outputs = [TryDetB2] );
+	immediateTransition DetectSuccess2( inputs = [TryDetB2], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail2( inputs = [TryDetB2], outputs = [P0], weight = 1-SP );   // last active buoy
+	immediateTransition B3DownPath( inputs = [WaveAtB3], outputs = [P0] );   // inactive buoy
+	immediateTransition DetectSuccess3( inputs = [TryDetB3], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail3( inputs = [TryDetB3], outputs = [P0], weight = 1-SP );
+
+	timedTransition AlertLat( inputs = [AlertReq], outputs = [P1], delay = TTSM, guardExpression = (#SatUp==1) );
+	timedTransition SatFail( inputs = [SatUp], outputs = [SatDown], delay = MTTFSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition SatRepair( inputs = [SatDown], outputs = [SatUp], delay = MTTRSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition TRC( inputs = [P0], outputs = [P0, P2], delay = BCPT, guardExpression = (#P2==0) );
+	timedTransition WaveToB1( inputs = [Quake], outputs = [WaveAtB1], delay = FBPT );
+	timedTransition WaveToB2( inputs = [ToB2], outputs = [WaveAtB2], delay = IBPT );
+	timedTransition WaveToB3( inputs = [ToB3], outputs = [WaveAtB3], delay = IBPT );
+
+	metric PdetN2SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#Detected>0}");
+	metric PnondetN2SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P0>0}");
+	metric PwarnN2SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P1>0}");
+	metric PcoastN2SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P2=1}");
+}
+
+SPN ModelN2SDown{
+
+	place AlertReq;
+	place Detected;
+	place P0;
+	place P1;
+	place P2;
+	place Quake( tokens= 1 );
+	place ToB2;
+	place ToB3;
+	place TryDetB1;
+	place TryDetB2;
+	place TryDetB3;
+	place WaveAtB1;
+	place WaveAtB2;
+	place WaveAtB3;
+	place SatUp;
+	place SatDown( tokens= 1 );
+
+	immediateTransition B1UpPath( inputs = [WaveAtB1], outputs = [TryDetB1] );
+	immediateTransition DetectSuccess1( inputs = [TryDetB1], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail1( inputs = [TryDetB1], outputs = [ToB2], weight = 1-SP );
+	immediateTransition B2UpPath( inputs = [WaveAtB2], outputs = [TryDetB2] );
+	immediateTransition DetectSuccess2( inputs = [TryDetB2], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail2( inputs = [TryDetB2], outputs = [P0], weight = 1-SP );   // last active buoy
+	immediateTransition B3DownPath( inputs = [WaveAtB3], outputs = [P0] );   // inactive buoy
+	immediateTransition DetectSuccess3( inputs = [TryDetB3], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail3( inputs = [TryDetB3], outputs = [P0], weight = 1-SP );
+
+	timedTransition AlertLat( inputs = [AlertReq], outputs = [P1], delay = TTSM, guardExpression = (#SatUp==1) );
+	timedTransition SatFail( inputs = [SatUp], outputs = [SatDown], delay = MTTFSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition SatRepair( inputs = [SatDown], outputs = [SatUp], delay = MTTRSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition TRC( inputs = [P0], outputs = [P0, P2], delay = BCPT, guardExpression = (#P2==0) );
+	timedTransition WaveToB1( inputs = [Quake], outputs = [WaveAtB1], delay = FBPT );
+	timedTransition WaveToB2( inputs = [ToB2], outputs = [WaveAtB2], delay = IBPT );
+	timedTransition WaveToB3( inputs = [ToB3], outputs = [WaveAtB3], delay = IBPT );
+
+	metric PdetN2SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#Detected>0}");
+	metric PnondetN2SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P0>0}");
+	metric PwarnN2SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P1>0}");
+	metric PcoastN2SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P2=1}");
+}
+
+SPN ModelN1SUp{
+
+	place AlertReq;
+	place Detected;
+	place P0;
+	place P1;
+	place P2;
+	place Quake( tokens= 1 );
+	place ToB2;
+	place ToB3;
+	place TryDetB1;
+	place TryDetB2;
+	place TryDetB3;
+	place WaveAtB1;
+	place WaveAtB2;
+	place WaveAtB3;
+	place SatUp( tokens= 1 );
+	place SatDown;
+
+	immediateTransition B1UpPath( inputs = [WaveAtB1], outputs = [TryDetB1] );
+	immediateTransition DetectSuccess1( inputs = [TryDetB1], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail1( inputs = [TryDetB1], outputs = [P0], weight = 1-SP );   // last active buoy
+	immediateTransition B2DownPath( inputs = [WaveAtB2], outputs = [ToB3] );   // inactive buoy
+	immediateTransition DetectSuccess2( inputs = [TryDetB2], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail2( inputs = [TryDetB2], outputs = [ToB3], weight = 1-SP );
+	immediateTransition B3DownPath( inputs = [WaveAtB3], outputs = [P0] );   // inactive buoy
+	immediateTransition DetectSuccess3( inputs = [TryDetB3], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail3( inputs = [TryDetB3], outputs = [P0], weight = 1-SP );
+
+	timedTransition AlertLat( inputs = [AlertReq], outputs = [P1], delay = TTSM, guardExpression = (#SatUp==1) );
+	timedTransition SatFail( inputs = [SatUp], outputs = [SatDown], delay = MTTFSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition SatRepair( inputs = [SatDown], outputs = [SatUp], delay = MTTRSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition TRC( inputs = [P0], outputs = [P0, P2], delay = BCPT, guardExpression = (#P2==0) );
+	timedTransition WaveToB1( inputs = [Quake], outputs = [WaveAtB1], delay = FBPT );
+	timedTransition WaveToB2( inputs = [ToB2], outputs = [WaveAtB2], delay = IBPT );
+	timedTransition WaveToB3( inputs = [ToB3], outputs = [WaveAtB3], delay = IBPT );
+
+	metric PdetN1SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#Detected>0}");
+	metric PnondetN1SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P0>0}");
+	metric PwarnN1SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P1>0}");
+	metric PcoastN1SUp = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P2=1}");
+}
+
+SPN ModelN1SDown{
+
+	place AlertReq;
+	place Detected;
+	place P0;
+	place P1;
+	place P2;
+	place Quake( tokens= 1 );
+	place ToB2;
+	place ToB3;
+	place TryDetB1;
+	place TryDetB2;
+	place TryDetB3;
+	place WaveAtB1;
+	place WaveAtB2;
+	place WaveAtB3;
+	place SatUp;
+	place SatDown( tokens= 1 );
+
+	immediateTransition B1UpPath( inputs = [WaveAtB1], outputs = [TryDetB1] );
+	immediateTransition DetectSuccess1( inputs = [TryDetB1], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail1( inputs = [TryDetB1], outputs = [P0], weight = 1-SP );   // last active buoy
+	immediateTransition B2DownPath( inputs = [WaveAtB2], outputs = [ToB3] );   // inactive buoy
+	immediateTransition DetectSuccess2( inputs = [TryDetB2], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail2( inputs = [TryDetB2], outputs = [ToB3], weight = 1-SP );
+	immediateTransition B3DownPath( inputs = [WaveAtB3], outputs = [P0] );   // inactive buoy
+	immediateTransition DetectSuccess3( inputs = [TryDetB3], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail3( inputs = [TryDetB3], outputs = [P0], weight = 1-SP );
+
+	timedTransition AlertLat( inputs = [AlertReq], outputs = [P1], delay = TTSM, guardExpression = (#SatUp==1) );
+	timedTransition SatFail( inputs = [SatUp], outputs = [SatDown], delay = MTTFSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition SatRepair( inputs = [SatDown], outputs = [SatUp], delay = MTTRSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition TRC( inputs = [P0], outputs = [P0, P2], delay = BCPT, guardExpression = (#P2==0) );
+	timedTransition WaveToB1( inputs = [Quake], outputs = [WaveAtB1], delay = FBPT );
+	timedTransition WaveToB2( inputs = [ToB2], outputs = [WaveAtB2], delay = IBPT );
+	timedTransition WaveToB3( inputs = [ToB3], outputs = [WaveAtB3], delay = IBPT );
+
+	metric PdetN1SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#Detected>0}");
+	metric PnondetN1SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P0>0}");
+	metric PwarnN1SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P1>0}");
+	metric PcoastN1SDown = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P2=1}");
+}
+
+SPN ModelUP{
+
+	place AlertReq;
+	place Detected;
+	place P0;
+	place P1;
+	place P2;
+	place Quake( tokens= 1 );
+	place ToB2;
+	place ToB3;
+	place TryDetB1;
+	place TryDetB2;
+	place TryDetB3;
+	place WaveAtB1;
+	place WaveAtB2;
+	place WaveAtB3;
+	place SatUp( tokens= 1 );
+	place SatDown;
+	place B1Up( tokens= 1 );
+	place B1Down;
+	place B2Up( tokens= 1 );
+	place B2Down;
+	place B3Up( tokens= 1 );
+	place B3Down;
+
+	immediateTransition B1UpPath( enablingFunction = "(#B1Up=1)", inputs = [WaveAtB1], outputs = [TryDetB1] );
+	immediateTransition B1DownPath( enablingFunction = "(#B1Up=0)", inputs = [WaveAtB1], outputs = [ToB2] );
+	immediateTransition DetectSuccess1( inputs = [TryDetB1], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail1( inputs = [TryDetB1], outputs = [ToB2], weight = 1-SP );
+	immediateTransition B2UpPath( enablingFunction = "(#B2Up=1)", inputs = [WaveAtB2], outputs = [TryDetB2] );
+	immediateTransition B2DownPath( enablingFunction = "(#B2Up=0)", inputs = [WaveAtB2], outputs = [ToB3] );
+	immediateTransition DetectSuccess2( inputs = [TryDetB2], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail2( inputs = [TryDetB2], outputs = [ToB3], weight = 1-SP );
+	immediateTransition B3UpPath( enablingFunction = "(#B3Up=1)", inputs = [WaveAtB3], outputs = [TryDetB3] );
+	immediateTransition B3DownPath( enablingFunction = "(#B3Up=0)", inputs = [WaveAtB3], outputs = [P0] );
+	immediateTransition DetectSuccess3( inputs = [TryDetB3], outputs = [Detected, AlertReq], weight = SP );
+	immediateTransition DetectFail3( inputs = [TryDetB3], outputs = [P0], weight = 1-SP );
+
+	timedTransition AlertLat( inputs = [AlertReq], outputs = [P1], delay = TTSM, guardExpression = (#SatUp==1) );
+	timedTransition B1Fail( inputs = [B1Up], outputs = [B1Down], delay = MTTFBS, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition B1Repair( inputs = [B1Down], outputs = [B1Up], delay = TTRBSUP, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition B2Fail( inputs = [B2Up], outputs = [B2Down], delay = MTTFBS, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition B2Repair( inputs = [B2Down], outputs = [B2Up], delay = TTRBSUP, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition B3Fail( inputs = [B3Up], outputs = [B3Down], delay = MTTFBS, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition B3Repair( inputs = [B3Down], outputs = [B3Up], delay = TTRBSUP, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition SatFail( inputs = [SatUp], outputs = [SatDown], delay = MTTFSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition SatRepair( inputs = [SatDown], outputs = [SatUp], delay = MTTRSC, guardExpression = (#P0==0)AND(#P1==0) );
+	timedTransition TRC( inputs = [P0], outputs = [P0, P2], delay = BCPT, guardExpression = (#P2==0) );
+	timedTransition WaveToB1( inputs = [Quake], outputs = [WaveAtB1], delay = FBPT );
+	timedTransition WaveToB2( inputs = [ToB2], outputs = [WaveAtB2], delay = IBPT );
+	timedTransition WaveToB3( inputs = [ToB3], outputs = [WaveAtB3], delay = IBPT );
+
+	metric PdetUP = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#Detected>0}");
+	metric PnondetUP = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P0>0}");
+	metric PwarnUP = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P1>0}");
+	metric PcoastUP = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P2=1}");
+}
+
+main {
+	println("Scenario | Pdet | Pnondet | Pwarn | Dcomm | Pcoast_nowarn   (t = TW = 140 min)");
+	for k in [1] {
+		det = A_sc*solve_rm(model=ModelN3SUp, metric=PdetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PdetN3SDown);
+		nondet = A_sc*solve_rm(model=ModelN3SUp, metric=PnondetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PnondetN3SDown);
+		warn = A_sc*solve_rm(model=ModelN3SUp, metric=PwarnN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PwarnN3SDown);
+		coast = A_sc*solve_rm(model=ModelN3SUp, metric=PcoastN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PcoastN3SDown);
+		println("S4-EE" .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn) .. " | Pcoast_nowarn=" .. coast);
+	}
+	for k in [1] {
+		det = A_sc*solve_rm(model=ModelN1SUp, metric=PdetN1SUp) + (1-A_sc)*solve_rm(model=ModelN1SDown, metric=PdetN1SDown);
+		nondet = A_sc*solve_rm(model=ModelN1SUp, metric=PnondetN1SUp) + (1-A_sc)*solve_rm(model=ModelN1SDown, metric=PnondetN1SDown);
+		warn = A_sc*solve_rm(model=ModelN1SUp, metric=PwarnN1SUp) + (1-A_sc)*solve_rm(model=ModelN1SDown, metric=PwarnN1SDown);
+		coast = A_sc*solve_rm(model=ModelN1SUp, metric=PcoastN1SUp) + (1-A_sc)*solve_rm(model=ModelN1SDown, metric=PcoastN1SDown);
+		println("N1" .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn) .. " | Pcoast_nowarn=" .. coast);
+		det = A_sc*solve_rm(model=ModelN2SUp, metric=PdetN2SUp) + (1-A_sc)*solve_rm(model=ModelN2SDown, metric=PdetN2SDown);
+		nondet = A_sc*solve_rm(model=ModelN2SUp, metric=PnondetN2SUp) + (1-A_sc)*solve_rm(model=ModelN2SDown, metric=PnondetN2SDown);
+		warn = A_sc*solve_rm(model=ModelN2SUp, metric=PwarnN2SUp) + (1-A_sc)*solve_rm(model=ModelN2SDown, metric=PwarnN2SDown);
+		coast = A_sc*solve_rm(model=ModelN2SUp, metric=PcoastN2SUp) + (1-A_sc)*solve_rm(model=ModelN2SDown, metric=PcoastN2SDown);
+		println("N2" .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn) .. " | Pcoast_nowarn=" .. coast);
+	}
+	for sp in [0.80, 0.85, 0.95, 0.98] {
+		SP = sp;
+		det = A_sc*solve_rm(model=ModelN3SUp, metric=PdetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PdetN3SDown);
+		nondet = A_sc*solve_rm(model=ModelN3SUp, metric=PnondetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PnondetN3SDown);
+		warn = A_sc*solve_rm(model=ModelN3SUp, metric=PwarnN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PwarnN3SDown);
+		coast = A_sc*solve_rm(model=ModelN3SUp, metric=PcoastN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PcoastN3SDown);
+		println("SP=" .. sp .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn) .. " | Pcoast_nowarn=" .. coast);
+	}
+	SP = 0.90;
+	for tt in [1, 10, 30] {
+		TTSM = tt;
+		det = A_sc*solve_rm(model=ModelN3SUp, metric=PdetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PdetN3SDown);
+		nondet = A_sc*solve_rm(model=ModelN3SUp, metric=PnondetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PnondetN3SDown);
+		warn = A_sc*solve_rm(model=ModelN3SUp, metric=PwarnN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PwarnN3SDown);
+		coast = A_sc*solve_rm(model=ModelN3SUp, metric=PcoastN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PcoastN3SDown);
+		println("TTSM=" .. tt .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn) .. " | Pcoast_nowarn=" .. coast);
+	}
+	TTSM = 3;
+	for sr in [1, 60, 720] {
+		MTTRSC = sr;
+		MTTFSC = 499 * sr;
+		det = A_sc*solve_rm(model=ModelN3SUp, metric=PdetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PdetN3SDown);
+		nondet = A_sc*solve_rm(model=ModelN3SUp, metric=PnondetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PnondetN3SDown);
+		warn = A_sc*solve_rm(model=ModelN3SUp, metric=PwarnN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PwarnN3SDown);
+		coast = A_sc*solve_rm(model=ModelN3SUp, metric=PcoastN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PcoastN3SDown);
+		println("MTTRSC=" .. sr .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn) .. " | Pcoast_nowarn=" .. coast);
+	}
+	MTTRSC = 15;
+	MTTFSC = 7485;
+	for k in [1] {
+		det = solve_rm(model=ModelUP, metric=PdetUP);
+		nondet = solve_rm(model=ModelUP, metric=PnondetUP);
+		warn = solve_rm(model=ModelUP, metric=PwarnUP);
+		coast = solve_rm(model=ModelUP, metric=PcoastUP);
+		println("UP | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn) .. " | Pcoast_nowarn=" .. coast);
+	}
+	println("");
+	println("Grid N x SP (scenarios of the transient-curve figures)");
+	for sp in [0.80, 0.85, 0.90, 0.95, 0.98] {
+		SP = sp;
+		det = A_sc*solve_rm(model=ModelN1SUp, metric=PdetN1SUp) + (1-A_sc)*solve_rm(model=ModelN1SDown, metric=PdetN1SDown);
+		nondet = A_sc*solve_rm(model=ModelN1SUp, metric=PnondetN1SUp) + (1-A_sc)*solve_rm(model=ModelN1SDown, metric=PnondetN1SDown);
+		warn = A_sc*solve_rm(model=ModelN1SUp, metric=PwarnN1SUp) + (1-A_sc)*solve_rm(model=ModelN1SDown, metric=PwarnN1SDown);
+		println("N=1 SP=" .. sp .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn));
+	}
+	for sp in [0.80, 0.85, 0.90, 0.95, 0.98] {
+		SP = sp;
+		det = A_sc*solve_rm(model=ModelN2SUp, metric=PdetN2SUp) + (1-A_sc)*solve_rm(model=ModelN2SDown, metric=PdetN2SDown);
+		nondet = A_sc*solve_rm(model=ModelN2SUp, metric=PnondetN2SUp) + (1-A_sc)*solve_rm(model=ModelN2SDown, metric=PnondetN2SDown);
+		warn = A_sc*solve_rm(model=ModelN2SUp, metric=PwarnN2SUp) + (1-A_sc)*solve_rm(model=ModelN2SDown, metric=PwarnN2SDown);
+		println("N=2 SP=" .. sp .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn));
+	}
+	for sp in [0.80, 0.85, 0.90, 0.95, 0.98] {
+		SP = sp;
+		det = A_sc*solve_rm(model=ModelN3SUp, metric=PdetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PdetN3SDown);
+		nondet = A_sc*solve_rm(model=ModelN3SUp, metric=PnondetN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PnondetN3SDown);
+		warn = A_sc*solve_rm(model=ModelN3SUp, metric=PwarnN3SUp) + (1-A_sc)*solve_rm(model=ModelN3SDown, metric=PwarnN3SDown);
+		println("N=3 SP=" .. sp .. " | Pdet=" .. det .. " | Pnondet=" .. nondet .. " | Pwarn=" .. warn .. " | Dcomm=" .. (det - warn));
+	}
+	SP = 0.90;
+}

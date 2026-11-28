@@ -1,0 +1,40 @@
+\begin{table*}[htb!]
+\centering
+\captionsetup{font={color=reviewred},labelfont={color=reviewred}}
+\caption{Transient sensitivity results at $T_w=140$ min (one parameter changed from S4-EE).}
+\label{tab:sensitivity_results}
+\small
+\arrayrulecolor{reviewred}
+\color{reviewred}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Changed parameter} & $P_{\mathrm{det}}$ & $P_{\mathrm{nondet}}$ & $P_{\mathrm{warn}}$ & $\Delta_{\mathrm{comm}}$\\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Baseline}}\\
+S4-EE & -- & 0.9843 & 0.00084 & 0.9828 & 0.0015\\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Buoy redundancy (detection layer)}}\\
+N1 & $N=1$ & 0.8915 & 0.09906 & 0.8906 & 0.0010\\
+N2 & $N=2$ & 0.9767 & 0.00947 & 0.9753 & 0.0014\\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Detection probability (sensing layer)}}\\
+SP80 & $\mathrm{SP}=0.80$ & 0.9710 & 0.00675 & 0.9690 & 0.0020\\
+SP85 & $\mathrm{SP}=0.85$ & 0.9789 & 0.00285 & 0.9771 & 0.0017\\
+SP95 & $\mathrm{SP}=0.95$ & 0.9880 & 0.00011 & 0.9868 & 0.0013\\
+SP98 & $\mathrm{SP}=0.98$ & 0.9897 & $6.8\times10^{-6}$ & 0.9885 & 0.0011\\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Transmission duration (communication layer)}}\\
+TT1 & $\mathrm{TTSM}=1$ min & 0.9843 & 0.00084 & 0.9839 & 0.0005\\
+TT10 & $\mathrm{TTSM}=10$ min & 0.9843 & 0.00084 & 0.9779 & 0.0064\\
+TT30 & $\mathrm{TTSM}=30$ min & 0.9843 & 0.00084 & 0.9338 & 0.0505\\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Service recovery at fixed availability 0.998 (communication layer)}}\\
+SR1 & $\mathrm{MTTRSC}=1$ min & 0.9843 & 0.00084 & 0.9829 & 0.0015\\
+SR60 & $\mathrm{MTTRSC}=60$ min & 0.9843 & 0.00084 & 0.9825 & 0.0019\\
+SR720 & $\mathrm{MTTRSC}=720$ min & 0.9843 & 0.00084 & 0.9812 & 0.0032\\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Initial state}}\\
+UP & All up at $t=0$; $\mathrm{MTTR}_b=1800$ min & 0.9843 & 0.00086 & 0.9828 & 0.0015\\
+\bottomrule
+\end{tabular*}
+\end{table*}

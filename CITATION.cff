@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use these artifacts, please cite the paper and this repository."
+title: "Tsunami Warning System SPN - reproducibility artifacts"
+type: software
+license: MIT
+repository-code: "https://github.com/glevson/tsunami-warning-spn-artifacts2"
+authors:
+  - given-names: Glevson
+    family-names: da Silva
+    affiliation: "Centro de Informática, Universidade Federal de Pernambuco"
+  - given-names: Thiago
+    family-names: Pinheiro
+    affiliation: "Centro de Informática, Universidade Federal de Pernambuco"
+  - given-names: José Manuel
+    family-names: Martínez
+  - given-names: Fumio
+    family-names: Machida
+  - given-names: Paulo
+    family-names: Maciel
+    affiliation: "Centro de Informática, Universidade Federal de Pernambuco"
+keywords:
+  - tsunami warning system
+  - stochastic Petri nets
+  - transient analysis
+  - Mercury
+  - reliability
+preferred-citation:
+  type: article
+  title: "Modeling and Analysis of a Tsunami Warning Systems using Stochastic Petri Nets"
+  journal: "Journal of Reliable Intelligent Environments"
+  authors:
+    - given-names: Glevson
+      family-names: da Silva
+    - given-names: Thiago
+      family-names: Pinheiro
+    - given-names: José Manuel
+      family-names: Martínez
+    - given-names: Fumio
+      family-names: Machida
+    - given-names: Paulo
+      family-names: Maciel

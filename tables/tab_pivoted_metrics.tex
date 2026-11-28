@@ -1,0 +1,19 @@
+\begin{table*}[htb!]
+    \centering
+    \captionsetup{font={color=reviewred},labelfont={color=reviewred}}
+    \arrayrulecolor{reviewred}
+    \color{reviewred}
+    \caption{Impact of buoy detection success probability (\texttt{SP}) on key performance metrics at the mission time window $T_w = 140$ minutes (three-buoy configuration).}
+    \label{tab:pivoted_metrics}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} c c c c @{}}
+        \toprule
+        \textbf{Scenario (SP)} & \shortstack{\textbf{Detection} \\ \texttt{Psuc\_det}($T_w$)} & \shortstack{\textbf{No Detection} \\ \texttt{Pnondet}($T_w$)} & \shortstack{\textbf{Alert Received} \\ \texttt{Psuc\_warning}($T_w$)} \\
+        \midrule
+        0.80 & 0.9710 & 0.00675 & 0.9690 \\
+        0.85 & 0.9789 & 0.00285 & 0.9771 \\
+        0.90 & 0.9843 & 0.00084 & 0.9828 \\
+        0.95 & 0.9880 & 0.00011 & 0.9868 \\
+        0.98 & 0.9897 & $6.8\times10^{-6}$ & 0.9885 \\
+        \bottomrule
+    \end{tabular*}
+\end{table*}
