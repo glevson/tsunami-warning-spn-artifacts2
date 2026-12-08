@@ -9,7 +9,8 @@ Parse the console output of the Mercury script (TWS_SPN_sensitivity.mry, block
 
 Usage (from the repository root):
     python tools/make_tables.py [console_output.txt]
-Default input: results/mercury-script/sensitivity_t140_console.txt
+Default Table 7 input: results/mercury-script/sensitivity_t140_console.txt.
+Table 6 always uses results/mercury-gui/table6-reference.csv.
 No Mercury installation is needed.
 """
 import csv
@@ -65,7 +66,8 @@ S = {r["scenario"]: r for r in scen}
 
 def row(sc, param):
     r = S[sc]
-    return (f"{sc} & {param} & {r['Pdet']:.4f} & {p5(r['Pnondet'])} & "
+    display = {"S4-EE": "Baseline", "UP": "Buoy repair"}.get(sc, sc)
+    return (f"{display} & {param} & {r['Pdet']:.4f} & {p5(r['Pnondet'])} & "
             f"{r['Pwarn']:.4f} & {r['Dcomm']:.4f}\\\\")
 
 
@@ -82,7 +84,7 @@ groups = [
 ]
 out = [r"\begin{table*}[htb!]", r"\centering",
        r"\captionsetup{font={color=reviewred},labelfont={color=reviewred}}",
-       r"\caption{Transient sensitivity results at $T_w=140$ min (one parameter changed from S4-EE).}",
+       r"\caption{Transient sensitivity results at $T_w=140$ min (baseline: buoys remain operational and the service starts in its stationary distribution).}",
        r"\label{tab:sensitivity_results}", r"\small", r"\arrayrulecolor{reviewred}", r"\color{reviewred}",
        r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccc@{}}", r"\toprule",
        r"\textbf{Scenario} & \textbf{Changed parameter} & $P_{\mathrm{det}}$ & $P_{\mathrm{nondet}}$ & $P_{\mathrm{warn}}$ & $\Delta_{\mathrm{comm}}$\\"]
@@ -101,8 +103,20 @@ piv = [r"\begin{table*}[htb!]", r"    \centering",
        r"    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} c c c c @{}}", r"        \toprule",
        r"        \textbf{Scenario (SP)} & \shortstack{\textbf{Detection} \\ \texttt{Psuc\_det}($T_w$)} & \shortstack{\textbf{No Detection} \\ \texttt{Pnondet}($T_w$)} & \shortstack{\textbf{Alert Received} \\ \texttt{Psuc\_warning}($T_w$)} \\",
        r"        \midrule"]
-for g in sorted((g for g in grid if g["N"] == 3), key=lambda g: g["SP"]):
-    piv.append(f"        {g['SP']:.2f} & {g['Pdet']:.4f} & {p5(g['Pnondet'])} & {g['Pwarn']:.4f} \\\\")
+with open(os.path.join(ROOT, "results", "mercury-gui", "table6-reference.csv"), newline="") as f:
+    ref = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f)]
+if [r["SP"] for r in ref] != [.80, .85, .90, .95, .98]:
+    raise ValueError("Expected one reference run per Table 6 sensing probability")
+for r in ref:
+    miss = r["P0"] + r["P2"]
+    if abs(miss - r["Pmiss_cumulative"]) > 1e-14:
+        raise ValueError(f"Inconsistent reference miss probability at SP={r['SP']}")
+    if miss < 1e-4:
+        m, e = f"{miss:.3e}".split("e")
+        shown = f"${m}\\times10^{{{int(e)}}}$"
+    else:
+        shown = f"{miss:.4g}"
+    piv.append(f"        {r['SP']:.2f} & {r['Pdet']:.4f} & {shown} & {r['Pwarn']:.4f} \\\\")
 piv += [r"        \bottomrule", r"    \end{tabular*}", r"\end{table*}"]
 open(os.path.join(TAB, "tab_pivoted_metrics.tex"), "w").write("\n".join(piv) + "\n")
 print(f"{len(scen)} scenarios and {len(grid)} grid points written.")

@@ -1,0 +1,75 @@
+// Mercury 7 | Graphical reference: Model_Tsunami_Detection-Journal06.xml
+// One run at the saved inputs; MTTA is the historical name of a probability.
+MTTRCBS = 30;
+MTTFBS = 68556.34;
+MTTRBS = 13058.35;
+SP = 0.90;
+TTSM = 3;
+MTTFSC = 7485;
+MTTRSC = 15;
+IBPT = 30;
+TTC = 90;
+BCPT = 30;
+FBPT = 30;
+TW = 140;
+
+SPN Reference {
+  place B2Down(tokens=0);
+  place B3Up(tokens=1);
+  place Quake(tokens=1);
+  place TryDetB1(tokens=0);
+  place SatUp(tokens=1);
+  place ToB2(tokens=0);
+  place WaveAtB2(tokens=0);
+  place TryDetB2(tokens=0);
+  place ToB3(tokens=0);
+  place WaveAtB3(tokens=0);
+  place TryDetB3(tokens=0);
+  place B1Down(tokens=0);
+  place B1Up(tokens=1);
+  place B2Up(tokens=1);
+  place B3Down(tokens=0);
+  place SatDown(tokens=0);
+  place AlertReq(tokens=0);
+  place Detected(tokens=0);
+  place WaveAtB1(tokens=0);
+  place P0(tokens=0);
+  place P1(tokens=0);
+  place P2(tokens=0);
+  timedTransition B1Fail(inputs = [B1Up], outputs = [B1Down], delay = MTTFBS, guardExpression = (#P0==0)OR(#P1==0));
+  timedTransition B1Repair(inputs = [B1Down], outputs = [B1Up], delay = MTTRBS, guardExpression = (#P0==0)OR(#P1==0));
+  timedTransition B2Repair(inputs = [B2Down], outputs = [B2Up], delay = MTTRBS, guardExpression = (#P0==0)OR(#P1==0));
+  timedTransition B2Fail(inputs = [B2Up], outputs = [B2Down], delay = MTTFBS, guardExpression = (#P0==0)OR(#P1==0));
+  timedTransition B3Repair(inputs = [B3Down], outputs = [B3Up], delay = MTTRBS, guardExpression = (#P0==0)OR(#P1==0));
+  timedTransition B3Fail(inputs = [B3Up], outputs = [B3Down], delay = MTTFBS, guardExpression = (#P0==0)OR(#P1==0));
+  timedTransition SatRepair(inputs = [SatDown], outputs = [SatUp], delay = MTTRSC, guardExpression = (#P0==0)OR(#P1==0));
+  immediateTransition B1UpPath(inputs = [WaveAtB1], outputs = [TryDetB1], enablingFunction = "(#B1Up=1)");
+  immediateTransition DetectFail1(inputs = [TryDetB1], outputs = [ToB2], weight = 1-SP);
+  timedTransition WaveToB2(inputs = [ToB2], outputs = [WaveAtB2], delay = IBPT);
+  immediateTransition B2DownPath(inputs = [WaveAtB2], outputs = [ToB3], enablingFunction = "(#B2Up=0)");
+  immediateTransition B2UpPath(inputs = [WaveAtB2], outputs = [TryDetB2], enablingFunction = "(#B2Up=1)");
+  immediateTransition DetectFail2(inputs = [TryDetB2], outputs = [ToB3], weight = 1-SP);
+  immediateTransition DetectSuccess2(inputs = [TryDetB2], outputs = [AlertReq, Detected], weight = SP);
+  timedTransition WaveToB3(inputs = [ToB3], outputs = [WaveAtB3], delay = BCPT);
+  timedTransition TRC(inputs = [P0], outputs = [P2], delay = BCPT, guardExpression = #P2==0);
+  immediateTransition B3DownPath(inputs = [WaveAtB3], outputs = [P0], enablingFunction = "(#B3Up=0)");
+  immediateTransition B3UpPath(inputs = [WaveAtB3], outputs = [TryDetB3], enablingFunction = "(#B3Up=1)");
+  immediateTransition DetectFail3(inputs = [TryDetB3], outputs = [P0], weight = 1-SP);
+  immediateTransition DetectSuccess3(inputs = [TryDetB3], outputs = [AlertReq, Detected], weight = SP);
+  immediateTransition DetectSuccess1(inputs = [TryDetB1], outputs = [Detected, AlertReq], weight = SP);
+  immediateTransition B1DownPath(inputs = [WaveAtB1], outputs = [ToB2], enablingFunction = "(#B1Up=0)");
+  timedTransition SatFail(inputs = [SatUp], outputs = [SatDown], delay = MTTFSC, guardExpression = (#P0==0)OR(#P1==0));
+  timedTransition AlertLat(inputs = [AlertReq], outputs = [P1], delay = TTSM, guardExpression = (#SatUp==1));
+  timedTransition WaveToB1(inputs = [Quake], outputs = [WaveAtB1], delay = FBPT);
+  metric Psuc_det = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#Detected>0}");
+  metric Pnondet = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P0>0}");
+  metric Psuc_warning = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P1>0}");
+  metric MTTA = transientAnalysis(time=TW, method="Uniformization", internalStep=0.1, error=1e-10, expression="P{#P2=1}");
+}
+
+main {
+  println("Psuc_det: " .. solve_rm(model=Reference, metric=Psuc_det));
+  println("Pnondet: " .. solve_rm(model=Reference, metric=Pnondet));
+  println("Psuc_warning: " .. solve_rm(model=Reference, metric=Psuc_warning));
+  println("MTTA: " .. solve_rm(model=Reference, metric=MTTA));
+}

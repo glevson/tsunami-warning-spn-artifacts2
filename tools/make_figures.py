@@ -11,6 +11,7 @@ Curves are plotted up to the mission window T_w = 140 min. The dotted lines mark
 the first times at which the warning probability reaches 50 %, 90 % and 95 %.
 """
 import sys, os, re, glob
+import argparse
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -18,8 +19,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CURVES_DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "results", "mercury-script", "transient_curves")
-OUT_DIR = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "figures", "transient_curves")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("curves", nargs="?", default=os.path.join(ROOT, "results", "mercury-script", "transient_curves"))
+parser.add_argument("output", nargs="?", default=os.path.join(ROOT, "figures", "transient_curves"))
+parser.add_argument("--figure12-only", action="store_true", help="Draw only the three-buoy detection checkpoints.")
+args = parser.parse_args()
+CURVES_DIR, OUT_DIR = args.curves, args.output
 TW = 140.0
 PERCENTILES = [0.50, 0.90, 0.95]
 PCT_COLOR = {0.50: "green", 0.90: "darkorange", 0.95: "red"}
@@ -78,6 +83,36 @@ def first_time_reaching(t, p, target):
     return t[k-1] + (target - p[k-1]) * (t[k] - t[k-1]) / (p[k] - p[k-1])
 
 
+def figure12():
+    path = os.path.join(CURVES_DIR, "TsunamiDetection-TransientAnalysis-threebuoys98.txt")
+    df = ler(path)
+    t, det = df["Time"].to_numpy(), df["P{#Detected>0}"].to_numpy()
+    if not np.array_equal(t, np.arange(141)):
+        raise ValueError("Figure 12 requires the recorded one-minute time grid.")
+    targets = (28.6, 30.0)
+    values = np.interp(targets, t, det)
+    with plt.style.context("default"), plt.rc_context({"font.size": 9, "pdf.fonttype": 42,
+             "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": .65}):
+        fig, ax = plt.subplots(figsize=(3.45, 2.35))
+        fig.subplots_adjust(left=.18, right=.96, bottom=.22, top=.96)
+        ax.plot(t, det, color="#175678", lw=2)
+        ax.scatter(targets, values, c="#175678", edgecolors="white", linewidths=.6, s=23, zorder=4)
+        for x, y, xy in zip(targets, values, ((8,.72), (26,.29))):
+            ax.annotate(f"{x:g} min: {y:.3f}", (x,y), xytext=xy, fontsize=8,
+                        bbox=dict(fc="#e2f3e3", ec="none", pad=2),
+                        arrowprops=dict(arrowstyle="-", color="#175678", lw=.7))
+        ax.set(xlim=(0,40), ylim=(0,.82), xticks=(0,10,20,30,40), yticks=(0,.2,.4,.6,.8),
+               xlabel="Time after earthquake (min)", ylabel="Detection probability")
+        ax.grid(axis="y", alpha=.19)
+        fig.savefig(os.path.join(OUT_DIR, "scenario-grid-98-checkpoints.pdf"),
+                    metadata={"CreationDate": None, "ModDate": None})
+        plt.close(fig)
+    print("Figure 12: " + ", ".join(f"Pdet({x:g})={y:.9f}" for x, y in zip(targets, values)))
+
+
+figure12()
+if args.figure12_only:
+    sys.exit(0)
 summary = []
 plt.style.use("seaborn-v0_8-whitegrid")
 for path in sorted(glob.glob(os.path.join(CURVES_DIR, "*.txt"))):
